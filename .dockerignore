@@ -1,0 +1,5 @@
+.runtime
+.git
+.env*
+dist
+.openai

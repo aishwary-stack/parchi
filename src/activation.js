@@ -1,0 +1,5 @@
+export function activationPrefs(){try{return JSON.parse(localStorage.parchiActivation)||{mode:'manual',open:'09:00',close:'18:00'}}catch{return {mode:'manual',open:'09:00',close:'18:00'}}}
+export function withinHours(p){const now=new Date(),time=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');return p.open<=p.close?time>=p.open&&time<p.close:time>=p.open||time<p.close}
+export async function wakeSupported(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R||!R.available)return false;try{return await R.available({langs:['en-IN'],processLocally:true})==='available'}catch{return false}}
+export function waitForWake(onWake,onStop){const R=window.SpeechRecognition||window.webkitSpeechRecognition,r=new R();r.processLocally=true;r.lang='en-IN';r.continuous=true;r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)if(/\bparchi\b/i.test(e.results[i][0].transcript)){r.onend=null;r.stop();onWake();return}};r.onend=onStop;r.onerror=onStop;r.start();return r}
+

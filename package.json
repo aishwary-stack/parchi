@@ -1,0 +1,9 @@
+{
+  "name": "parchi",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node start.js",
+    "build": "node build-demo.js"
+  }
+}
