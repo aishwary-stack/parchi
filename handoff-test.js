@@ -47,3 +47,28 @@ sql.prepare('UPDATE orders SET audit=? WHERE id=?').run(JSON.stringify({correct:
 assert.equal((await call('auto',{enabled:true,pair:'kn→bn'},multiOwner)).status,200);
 assert.equal((await call('auto',{enabled:true,pair:'hi→bn'},multiOwner)).status,400);
 console.log('PASS: exactly 95% holds automation; consistent audited accuracy above 95% unlocks only the audited pair.');
+const actualFetch=globalThis.fetch;
+try {
+  const fixture=bakery();
+  const quoted="'Happy 60th, Amma!'";
+  let proposed=fixture.rows.map(row=>({...row,inscription:quoted}));
+  globalThis.fetch=async(_url,request)=>{
+    const body=JSON.parse(request.body);
+    assert.equal(body.response_format.json_schema.strict,true);
+    return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({rows:proposed,questions:[],kinds:[],languages:[]})}}]});
+  };
+  async function extract(turns){
+    const req=new Request('https://test.invalid/api/extract',{method:'POST',headers:{cookie:owner},body:JSON.stringify({rows:[],turns})});
+    const res=await api(req,{DB,SARVAM_API_KEY:'local-test-fixture'});
+    assert.equal(res.status,200);
+    return res.json();
+  }
+  const turns=fixture.turns.map(t=>({...t,english:t.text}));
+  const first=await extract(turns);
+  assert.deepEqual(first.rows.map(r=>r.inscription),['','Happy 60th, Amma!']);
+  assert.deepEqual(first.questions,[]);
+  proposed=first.rows.map((row,i)=>({...row,inscription:i===0?'Happy 60th, Amma!':''}));
+  const revised=await extract([...turns,{role:'Customer',lang:'en',text:'Actually put the inscription on chocolate instead.'}]);
+  assert.deepEqual(revised.rows.map(r=>r.inscription),['Happy 60th, Amma!','']);
+  console.log('PASS: exact quoted inscription, exclusive correction, and a later reassignment.');
+} finally {globalThis.fetch=actualFetch}
